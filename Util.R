@@ -351,10 +351,10 @@ Part_dets_final <- read_csv("full_particle_data_06182026.csv") %>%
     ),
     
     sample_location = case_when(
-      str_detect(Client_ID_MSSupdate, "^SL[R|O|U|M|L]") ~ "San Lorenzo",
-      str_detect(Client_ID_MSSupdate, "^PR[R|O|U|M|L]") ~ "Pajaro",
-      str_detect(Client_ID_MSSupdate, "^SR[R|O|U|M|L]") ~ "Salinas",
-      str_detect(Client_ID_MSSupdate, "^CR[R|O|U|M|L]") ~ "Carmel",
+      str_detect(Client_ID_MSSupdate, "^SL") ~ "San Lorenzo",
+      str_detect(Client_ID_MSSupdate, "^PR") ~ "Pajaro",
+      str_detect(Client_ID_MSSupdate, "^SR") ~ "Salinas",
+      str_detect(Client_ID_MSSupdate, "^CR") ~ "Carmel",
       TRUE ~ NA_character_
     ),
     
