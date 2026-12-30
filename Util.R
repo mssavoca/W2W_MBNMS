@@ -1,7 +1,7 @@
 ## Util file for pre-load for all analyses
 
 
-#Load packages
+#Load packages----
 library(tidyverse)
 library(readxl)
 library(tidytext)
@@ -9,7 +9,8 @@ library(ggExtra)
 library(vegan)
 
 
-# Define a custom color palette
+
+# Define custom color palettes----
 custom_palette <- c(
   "fiber" = "#E69F00",      # Orange
   "fragment" = "#56B4E9",   # Light Blue
@@ -35,7 +36,8 @@ custom_color_palette <- c(
 # Read in sample metadata for linking to microscopy and FTIR data
 
 
-# read in and combine optical microscopy data----
+
+# large MP data----
 
 Opt_micro_river_summ <- read_xlsx("5,000-500 um river sample data_8.18.25.xlsx")
 Opt_micro_river_dets <- read_xlsx("5,000-500 um river sample data_8.18.25.xlsx", sheet = 2)
@@ -157,264 +159,197 @@ saveRDS(Opt_micro_dets_clean, file = "Opt_micro_dets_clean.rds")
 
 
 
-# read in and combine FTIR data----
 
 
-# Data sheet with conversion factor to account for aliquot extrapolation, but Sample 
+#small MP data----
 
-#Ali_conv <- read_csv("Aliquot_multiplier.csv")
+
+# Data sheet with conversion factor to account for aliquot extrapolation
+
+Ali_conv <- read_csv("Aliquot_multiplier.csv")
 
 #left_join(Ali_conv %>% select(sample_id, SampleProp), by = "sample_id") %>% 
 
 
+# define which samples are which type of blank (control)
+
+lab_blank_ids <- c(
+  "MIPPR_MBMS_PrcdrlBlnk_7Feb24",
+  "MIPPR_LFB3_12Mar24",
+  "MIPPR_LFB4_12Mar24",
+  "MIPPR_LFB02_18JUL24",
+  "MIPPR_PB_23JUL24",
+  "MIPPR_PB_08JAN25",
+  "MIPPR_LFB02_03SEP24",
+  "MIPPR_PB_7FEB25",
+  "MIPPR_LFB05_31JAN25",
+  "MIPPR_PB_13MAR25",
+  "MIPPR_LFB06_06MAR25",
+  "MIPPR_LFB06_03SEP24",
+  "MIPPR_PB_30JAN25",
+  "MIPPR_PB_05AUG25",
+  "MIPPR_LFB03_16JUL25",
+  "MIPPR_AirBlnk_5AUG25",
+  "MIPPR_PB_15AUG25",
+  "MIPPR_LFB04_16JUL25",
+  "MIPPR_AirBlank_15AUG25",
+  "MIPPR_PB_27AUG25",
+  "MIPPR_LFB05_16JUL25",
+  "MIPPR_AirBlank_27AUG25",
+  "MIPPR_PB_24APR26",
+  "MIPPR_LFB04_15DEC25",
+  "MIPPR_AirBlank_28APR26",
+  "MIPPR_PB_29APR26",
+  "MIPPR_LFB01_28APR26",
+  "MIPPR_AirBlank",
+  "MIPPR_PB_06MAY26",
+  "MIPPR_LFB02_28APR26",
+  "MIPPR_AirBlank_06MAY26",
+  "MIPPR_LFB02_03SEP24_Redo",
+  "MIPPR_MBMS_LFB3_12MAR24_PstDS_lft",
+  "MIPPR_MBMS_LFB3_12MAR24_PstDS_rt",
+  "MIPPR_MBMS_LFB4_12MAR24_lft",
+  "MIPPR_MBMS_LFB4_12MAR24_rt",
+  "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstDS_lft",
+  "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstDS_rt",
+  "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft",
+  "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_rt",
+  "MIPPR_PB_08JAN25_Redo",
+  "MIPPR_PB_30JAN25_REDO"
+)
+
+field_blank_ids <- c(
+  "MBMS_07B_140",
+  "MBMS_03_SL_4OZBLNK",
+  "MBMS_06_30",
+  "MBMS_06_42",
+  "MBMS_06_44",
+  "MBMS_11A_S03",
+  "MBMS_03_CR_ARBLNK",
+  "MBMS_11A_S06",
+  "MBMS_07_07DEC23",
+  "MBMS_11A_S10",
+  "MBMS_11A_S11",
+  "MBMS_11B_S18",
+  "MBMS_11B_S22",
+  "MBMS_11B_S21",
+  "MBMS_03_SLAIRBLANK",
+  "MBMS_11C_S34",
+  "MBMS_11B_S33",
+  "MBMS_11C_S39",
+  "MBMS_03_SRAIRBLANK",
+  "MBMS_03_SRWATERBLANK",
+  "MBMS_11C_S44",
+  "MBMS_11C_S52",
+  "MBMS_06_WaterBlank",
+  "MBMS_03_SL_4OZBLNK_REDO5",
+  "MBMS_03_SRAIRBLANK_REDO",
+  "MBMS_03_SRWATERBLANK_1OF2",
+  "MBMS_03_SRWATERBLANK_2OF2",
+  "MBMS_06_42_1of2",
+  "MBMS_06_42_2of2"
+)
 
 
-Part_dets <- read_csv("particle_details_all_mbms_06122025.csv") %>% 
+# read in and combine uFTIR data
+
+Part_dets_final <- read_csv("full_particle_data_06182026.csv") %>% 
   mutate(
     Client_ID_MSSupdate = case_when(
-      sample_id %in% c("MBMS_02_07Dec23_PreDS_1of1_lft", "MBMS_02_07Dec23_PreDS_1of1_rt",
-                       "MBMS_02_07DEC23_PreDS_1of1_lft", "MBMS_02_07DEC23_PreDS_1of1_rt") ~ "CRR20231207SS_1",
-      sample_id %in% c("MBMS_02_SLL_AQ1_redo", "MBMS_02_SLL_AQ2", "MBMS_02_SLL_AQ3") ~ "SLL20240528S",
-
+      client_id == "22-Carmel River, 50um @130cm" ~ "CRR20240116SS",
+      client_id == "24-San Lorenzo River, 50um @12cm" ~ "SLR20240122SS_1",
+      client_id == "26-San Lorenzo River, 50um @1m" ~ "SLR20240122SD",
+      client_id == "28-San Lorenzo River, 50um @9cm" ~ "SLR20240122SS_2",
+      client_id == "30-San Lorenzo River, 50um Field Blank" ~ "SLR20240122_WaterBlank",
+      client_id == "32-Pajaro River, 50um @12cm" ~ "PRR20240123SS",
+      client_id == "34-Pajaro River, 50um @1m" ~ "PRR20240123SD",
+      client_id == "36-Carmel River, 50um @8cm" ~ "CRR20240124SS_1",
+      client_id == "38-Carmel River, 50um @9cm" ~ "CRR20240124SD_1",
+      client_id == "40-Carmel River, 50um @0.7m" ~ "CRR20240124SD_2",
+      client_id == "42-Carmel River, 50um, FieldBlank" ~ "CRR20240124_WaterBlank",
+      client_id == "44-Salinas River, 50um, BLANK" ~ "SRR20240205_WaterBlank",
+      client_id == "46-Salinas River, 50um @1m\r\n" ~ "SRR20240205SD",
+      client_id == "48-Salinas River, 50um @8cm" ~ "SRR20240205SS_1?",
+      client_id == "50-Carmel River, 50um @56cm" ~ "SRR20240205SS_2",
+      client_id == "52-Carmel River, 50um @15cm" ~ "CRR20240206SS",
+      client_id == "54-Carmel River, 50um @47cm" ~ "CRR20240206SD",
+      client_id == "56-Pajaro River, 50um @8cm" ~ "PRR20240208SS",
+      client_id == "58-Pajaro River, 50um @100cm" ~ "PRR20240208SD",
+      client_id == "60-Salinas River, 50um @8cm\r\n\r\n" ~ "SRR20240221SS",
+      client_id == "62-Salinas River, 50um @1m" ~ "SRR20240221SD",
+      client_id == "64-Salinas River, 50um @8cm" ~ "SRR20240303SS",
+      client_id == "66-Salinas River, 50um @1m" ~ "SRR20240303SD",
+      client_id == "68-San Lorenzo, 50um @8cm" ~ "SLR20240330SS",
+      client_id == "70-San Lorenzo, 50um @60cm" ~ "SLR20240330SD",
+      client_id == "72-Salinas River, 50um @13cm" ~ "SRR20240429SS",
+      client_id == "74-Salinas River, 50um @1m" ~ "SRR20240429SD",
+      client_id == "76-San Lorenzo River, 50 um @13cm" ~ "SLR20240430SS",
+      client_id == "78-San Lorenzo River, 50 um @1m" ~ "SLR20240430SD",
+      client_id == "80-Pajaro River, 50um @13cm" ~ "PRR20240501SS",
+      client_id == "82-Pajaro River, 50um @90cm" ~ "PRR20240501SD",
+      client_id == "84-Carmel River, 50um, @13cm" ~ "CRR20240506SS",
+      client_id == "86-Carmel River, 50um @50cm" ~ "CRR20240506SD",
+      client_id == "CRU20241205S small" ~ "CRU20241205S",
+      client_id == "PRU20241204S small" ~ "PRU20241204S",
+      client_id == "SLM20240314S small" ~ "SLM20240314S",
+      client_id == "SRU20241205S small" ~ "SRU20241205S",
+      client_id == "WaterBlank PRU20241204" ~ "PRU20241204_WaterBlank",
+      client_id == "100 PRR20250218SS" ~ "PRR20250218SS",
+      client_id == "102 PRR20250218SD" ~ "PRR20250218SD",
+      client_id == "104 SLR20250220SD" ~ "SLR20250220SD",
+      client_id == "106 SLR20250220SS" ~ "SLR20250220SS",
+      client_id == "108 SRR20230303SS" ~ "SRR20230303SS",
+      client_id == "110 SRR20230303SD" ~ "SRR20230303SD",
+      client_id == "112 PRR20250306SS" ~ "PRR20250306SS",
+      client_id == "114 PRR20250306SD" ~ "PRR20250306SD",
+      client_id == "116 SLR20250308SS" ~ "SLR20250308SS",
+      client_id == "118 SLR20250308SD" ~ "SLR20250308SD",
+      client_id == "120 CRR20250313SD" ~ "CRR20250313SD",
+      client_id == "122 CRR20250313SD" ~ "CRR20250313SD",
+      client_id == "124 SRR20250314SS" ~ "SRR20250314SS",
+      client_id == "126 SRR20250314SD" ~ "SRR20250314SD",
+      client_id == "88 SLR20250205SD" ~ "SLR20250205SD",
+      client_id == "90 SLR20250205SS" ~ "SLR20250205SS",
+      client_id == "92 PRR20250207SD" ~ "PRR20250207SD",
+      client_id == "94 PRR20250207SS" ~ "PRR20250207SS",
+      client_id == "96 CRR20250214SS" ~ "CRR20250214SS",
+      client_id == "98 CRR20250214SD" ~ "CRR20250214SD",
+      client_id == "128 CRR20250318SS" ~ "CRR20250318SS",
+      client_id == "130 CRR20250318SD" ~ "CRR20250318SD",
+      client_id == "132 SRR20250403SD_1" ~ "SRR20250403SD_1",
+      client_id == "134 SRR20250403SD_2" ~ "SRR20250403SD_2",
+      client_id == "136 SRR20250403SS_1" ~ "SRR20250403SS_1",
+      client_id == "138 SRR20250403SS_2" ~ "SRR20250403SS_2",
+      client_id == "140 SRR20250403_blank" ~ "SRR20250403_blank",
+      client_id == "CR020250611 DI Water Blank" ~ "CRO20250611_WaterBlank",
+      client_id == "CRO20251212 Small" ~ "CRO20251212",
+      client_id == "PRO20251210 Small" ~ "PRO20251210S",
+      client_id == "PRO20250616 Small" ~ "PRO20250616S",
+      client_id == "SLO20251210 Small" ~ "SLO20251210S",
+      client_id == "SRO20250616 Small" ~ "SRO20250616",
+      client_id == "CR020250611S" ~ "CRO20250611S",
       
-      sample_id %in% c("MBMS_06_07DEC23_Pst1DS_1of1_lft", "MBMS_06_07DEC23_Pst1DS_1of1_rt", "MBMS_06_07DEC23_Pst3DS_1of2_lft",
-                       "MBMS_06_07DEC23_Pst3DS_1of2_rt", "MBMS_06_07DEC23_Pst3DS_2of2_lft", "MBMS_06_07DEC23_Pst3DS_2of2_rt") ~ "CRR20231207SS_2",
+      # Preserve records with missing client_id
+      is.na(client_id) & !is.na(sample_id) ~ sample_id,
       
-      sample_id %in% c("MBMS_18_07DEC23_PstDS_1of3_lft", "MBMS_18_07DEC23_PstDS_1of3_rt", "MBMS_18_07DEC23_PstDS_2of3_lft",
-                       "MBMS_18_07DEC23_PstDS_2of3_rt", "MBMS_18_07DEC23_PstDS_3of3_lft", "MBMS_18_07DEC23_PstDS_3of3_rt") ~ "SLR20231220SS",
-      sample_id %in% c("MBMS_20_07DEC23_Pst2DS_1of1_lft", "MBMS_20_07DEC23_Pst2DS_1of1_rt", "MBMS_20_07DEC23_Pst3DS_1of2_lft",
-                       "MBMS_20_07DEC23_Pst3DS_1of2_rt", "MBMS_20_07DEC23_Pst3DS_2of2_lft", "MBMS_20_07DEC23_Pst3DS_2of2_rt") ~ "SLR20231220SD",
-      
-      sample_id %in% c("MBMS_07_07DEC23_PreDS_1of1_lft", "MBMS_07_07DEC23_PreDS_1of1_rt",
-                       "MBMS_07_07DEC23_PstDS_1of1_lft", "MBMS_07_07DEC23_PstDS_1of1_rt") ~ "CRR20231207_WaterBlank",
-      
-      sample_id %in% c("MBMS_09_07DEC23_PstDS_1of1_lft", "MBMS_09_07DEC23_PstDS_1of1_rt",
-                       "MBMS_09_07DEC23_PreDS_2of3_lft", "MBMS_09_07DEC23_PreDS_2of3_rt") ~ "SRR20231207SS",
-      sample_id == "MBMS_11_07DEC23_Pst3DS_1of2_lft" ~  "SRR20231207SD", 
-      sample_id %in% c("MBMS_11_07DEC23_Pst3DS_1of2_rt", "MBMS_11_07DEC23_Pst3DS_2of2_lft",
-                       "MBMS_11_07DEC23_Pst3DS_2of2_rt") ~ "CRR20231207SD",
-      sample_id %in% c("MBMS_14_07DEC23_Pst3DS_1of2_lft", "MBMS_14_07DEC23_Pst3DS_1of2_rt", "MBMS_14_07DEC23_Pst3DS_2of2_lft",
-                       "MBMS_14_07DEC23_Pst3DS_2of2_lft_2", "MBMS_14_07DEC23_Pst3DS_2of2_rt", "MBMS_14_07DEC23_Pst3DS_2of2_rt_2",
-                       "MBMS_16_07DEC23_PreDS_1of3_lft", "MBMS_16_07DEC23_PreDS_1of3_rt", "MBMS_16_07DEC23_PreDS_2of3_lft",
-                       "MBMS_16_07DEC23_PreDS_3of3_lft", "MBMS_16_07DEC23_PreDS_2of3_rt", "MBMS_16_07DEC23_PreDS_3of3_rt") ~ "PRR20231218SS",
-      sample_id %in% c("MBMS_16_07Dec23_PreDS_1of3_lft", "MBMS_16_07Dec23_PreDS_1of3_rt", "MBMS_16_07Dec23_PreDS_2of3_lft",
-                       "MBMS_16_07Dec23_PreDS_2of3_rt", "MBMS_16_07Dec23_PreDS_3of3_lft", "MBMS_16_07Dec23_PreDS_3of3_rt", 
-                       "MBMS_16_07DEC23_PstDS_1of1_lft", "MBMS_16_07DEC23_PstDS_1of1_rt", "MBMS_16_07DEC23_PstDS_lft", "MBMS_16_07DEC23_PstDS_rt") ~ "PRR20231218SD",
-      sample_id %in% c("MBMS02_CRL_1OF2", "MBMS02_CRL_2OF2") ~ "CRL20240529S",
-      sample_id %in% c("MBMS02_CRM_1OF2", "MBMS02_CRM_2OF2") ~ "CRM20240529S",
-      sample_id %in% c("MBMS02_CRO_1OF2", "MBMS02_CRO_2OF2") ~ "CRO20240605S",
-      sample_id %in% c("MBMS02_CRU_1OF2", "MBMS02_CRU_2OF2") ~ "CRU20240529S",
-      sample_id %in% c("MBMS02_PRL_1OF2", "MBMS02_PRL_2OF2") ~ "PRL20240528S",
-      sample_id %in% c("MBMS02_PRM_1OF3", "MBMS02_PRM_2OF3", "MBMS02_PRM_3OF3") ~ "PRM20240528S",
-      sample_id == "MBMS02_PRO" ~ "PRO20240606S",
-      sample_id %in% c("MBMS02_PRU_1OF3", "MBMS02_PRU_2OF3", "MBMS02_PRU_3OF3") ~ "PRU20240528S",
-      sample_id %in% c("MBMS02_SLM_AQ1", "MBMS02_SLM_AQ2", "MBMS02_SLM_AQ3") ~ "SLM20240528S",
-      sample_id %in% c("MBMS02_SLO_1OF3", "MBMS02_SLO_2OF3", "MBMS02_SLO_3OF3") ~ "SLO20240606S",
-      sample_id %in% c("MBMS02_SLU_AQ1", "MBMS02_SLU_AQ2", "MBMS02_SLU_AQ3") ~ "SLU20240528S",
-      sample_id %in% c("MBMS02_SRL_AQ1", "MBMS02_SRL_AQ2", "MBMS02_SRL_AQ3") ~ "SRL20240529S",
-      sample_id %in% c("MBMS02_SRO_1OF3", "MBMS02_SRO_2OF3", "MBMS02_SRO_3OF3") ~ "SRO20240606S",
-      sample_id %in% c("MBMS02_SRU_AQ1", "MBMS02_SRU_AQ2", "MBMS02_SRU_AQ3") ~ "SRU20240529S",
-      sample_id %in% c("MBMS_06_22_1of2", "MBMS_06_22_2of2") ~ "CRR20240116SS",
-      sample_id %in% c("MBMS_06_24_1of3", "MBMS_06_24_2of3", "MBMS_06_24_3of3") ~ "SLR20240122SS_1",
-      sample_id %in% c("MBMS_06_26_1of3", "MBMS_06_26_2of3", "MBMS_06_26_3of3") ~ "SLR20240122SD",
-      sample_id %in% c("MBMS_06_28_AQ1", "MBMS_06_28_AQ2", "MBMS_06_28_AQ3_redo2", "MBMS_06_28_AQ32") ~ "SLR20240122SS_2",
-      sample_id == "MBMS_06_30_1of1" ~ "SLR20240122_WaterBlank",
-      sample_id %in% c("MBMS_06_32_1of3", "MBMS_06_32_2of3", "MBMS_06_32_3of3_REDO", "MBMS_06_32_3of3") ~ "PRR20240123SS",
-      sample_id %in% c("MBMS_06_34_1of3", "MBMS_06_34_2of3", "MBMS_06_34_3of3") ~ "PRR20240123SD",
-      sample_id %in% c("MBMS_06_36_1OF2", "MBMS_06_36_2OF2_REDO", "MBMS_06_36_2OF2") ~ "CRR20240124SS_1",
-      sample_id %in% c("MBMS_06_38_1OF2", "MBMS_06_38_2OF2") ~ "CRR20240124SS_2",
-      sample_id %in% c("MBMS_06_40_1of3_REDO", "MBMS_06_40_1of3", "MBMS_06_40_2of3", "MBMS_06_40_3of3") ~ "CRR20240124SD",
-      sample_id %in% c("MBMS_06_42_1of2", "MBMS_06_42_2of2") ~ "CRR20240124_WaterBlank",
-      sample_id == "MBMS_06_44_1of1" ~ "SRR20240205_WaterBlank",
-      
-      
-      sample_id %in% c("MBMS_06_46_1of3", "MBMS_06_46_2of3", "MBMS_06_46_3of3", 
-                       "MBMS_06_46_3OF3A", "MBMS_06_46_3OF3B", "MBMS_06_46_3OF3C") ~ "SRR20240205SD",
-      
-      sample_id %in% c("MBMS_06_48_1OF2", "MBMS_06_48_2OF2") ~ "SRR20240205SS",
-      
-      sample_id == "MBMS_06_50_1of1" ~ "SRR20240205SS_2",
-      
-      
-      sample_id == "MBMS_06_52_1of1" ~ "CRR20240206SS",
-      sample_id %in% c("MBMS_06_54_1OF2", "MBMS_06_54_2OF2") ~ "CRR20240206SD",
-      sample_id == "MBMS_06_56_1of1" ~ "PRR20240208SS",
-      sample_id == "MBMS_06_58_1of1" ~ "PRR20240208SD",
-      sample_id == "MBMS_06_60_1of1" ~ "SRR20240221SS", 
-      sample_id %in% c("MBMS_06B_62_AQ1_REDO3", "MBMS_06B_62_AQ2_REDO", "MBMS_06B_62_AQ3_REDO",
-                       "MBMS_06_62_AQ13", "MBMS_06_62_AQ2", "MBMS_06_62_AQ3") ~ "SRR20240221SD",
-      sample_id %in% c("MBMS_06B_64_1of2", "MBMS_06B_64_2of2",
-                       "MBMS_06_64_1of2", "MBMS_06_64_2of2") ~ "SRR20240303SS",
-      sample_id %in% c("MBMS_06_66_AQ1", "MBMS_06_66_AQ2", "MBMS_06_66_AQ3") ~ "SRR20240303SD",   # What is the deal with batch 6 and 6B; is this double counting?
-      sample_id %in% c("MBMS_06B_68_1OF2_REDO2", "MBMS_06B_68_2OF2",
-                       "MBMS_06_68_1OF22", "MBMS_06_68_2of2A", "MBMS_06_68_2of2B", "MBMS_06_68_2OF2C") ~ "SLR20240330SS",
-      sample_id %in% c("MBMS_06B_70_1of2", "MBMS_06B_70_2of2",
-                       "MBMS_06_70_1OF2A", "MBMS_06_70_1OF2B", "MBMS_06_70_1OF2C", 
-                       "MBMS_06_70_2OF2A", "MBMS_06_70_2OF2B", "MBMS_06_70_2OF2C") ~ "SLR20240330SD",      
-      sample_id == "MBMS_06_72_1of1" ~ "SRR20240429SS",
-      sample_id == "MBMS_06_74_1of1" ~ "SRR20240429SD",
-      sample_id %in% c("MBMS_06_76_1OF1A", "MBMS_06_76_1OF1B", "MBMS_06_76_1OF1C") ~ "SLR20240430SS",
-      sample_id %in% c("MBMS_06_78_1of2", "MBMS_06_78_2of2") ~ "SLR20240430SD",
-      sample_id == "MBMS_06_80_1of1" ~ "PRR20240501SS",
-      sample_id %in% c("MBMS_06_82_1OF1A", "MBMS_06_82_1OF1B", "MBMS_06_82_1OF1C") ~ "PRR20240501SD",
-      sample_id %in% c("MBMS_06B_84_1of2", "MBMS_06B_84_2of2",
-                       "MBMS_06_84_1of2", "MBMS_06_84_2of2") ~ "CRR20240506SS",
-      sample_id %in% c("MBMS_06_86_1of2", "MBMS_06_86_2of2") ~ "CRR20240506SD",
-      sample_id == "MBMS_06C_CRL_1OF1_Redo" ~ "CRL20241205S",
-      sample_id %in% c("MBMS_06C_CRU_1OF3_REDO", "MBMS_06C_CRU_2OF3", "MBMS_06C_CRU_3OF3",
-                       "MBMS_06_CRU_1OF3", "MBMS_06_CRU_2OF3", "MBMS_06_CRU_3OF3") ~ "CRU20241205S",
-      sample_id %in% c("MBMS_06C_PRL_2OF3", "MBMS_06C_PRL_3OF3_REDO") ~ "PRL20241204S",          # is MBMS_06C_PRL_1OF3 missing?!?
-      sample_id %in% c("MBMS_06C_PRU_1OF2", "MBMS_06C_PRU_2OF2",
-                       "MBMS_06_PRU_1OF2", "MBMS_06_PRU_2OF2"
-                       ) ~ "PRU20241204S",
-      sample_id %in% c("MBMS_06C_SLL_DEC_1of3", "MBMS_06C_SLL_DEC_2of3", "MBMS_06C_SLL_DEC_3of3") ~ "SLL20241204S",
-      sample_id %in% c("MBMS_06C_SLL_MAR_1of3", "MBMS_06C_SLL_MAR_2OF3_REDO2", "MBMS_06C_SLL_MAR_3OF3") ~ "SLL20240314S",
-      sample_id %in% c("MBMS_06C_SLM_1of3", "MBMS_06C_SLM_3OF3",
-                       "MBMS_06_SLM_1of3", "MBMS_06_SLM_2of34", "MBMS_06_SLM_3OF3") ~ "SLM20240314S",
-      sample_id %in% c("MBMS_06C_SLU_DEC_1of3", "MBMS_06C_SLU_DEC_2of3", "MBMS_06C_SLU_DEC_3OF3") ~ "SLU20241204S",
-      sample_id %in% c("MBMS_06C_SLU_MAR_AQ1", "MBMS_06C_SLU_MAR_AQ2", "MBMS_06C_SLU_MAR_AQ3") ~ "SLU20240314S",
-      sample_id %in% c("MBMS_06C_SRL_DEC_AQ1", "MBMS_06C_SRL_DEC_AQ2", "MBMS_06C_SRL_DEC_AQ3") ~ "SRL20241205S",
-      sample_id %in% c("MBMS_06C_SRL_MAR_1OF3_REDO2", "MBMS_06C_SRL_MAR_2OF3", "MBMS_06C_SRL_MAR_3of3") ~ "SRL20240315S",
-      sample_id %in% c("MBMS_06C_SRU_DEC_ 1OF3", "MBMS_06C_SRU_DEC_ 2OF3", "MBMS_06C_SRU_DEC_ 3OF3",
-                       "MBMS_06_SRU_DEC") ~ "SRU20241205S",
-      sample_id %in% c("MBMS_06C_SRU_MAR_1OF2", "MBMS_06C_SRU_MAR_2OF2") ~ "SRU20240315S",
-      sample_id %in% c("MBMS_06C_WATERBLANK_2OF2", 
-                       "MBMS_06_WaterBlank_1of2", "MBMS_06_WaterBlank_2of2") ~ "PRU20241204_WaterBlank",                         # is MBMS_06C_WATERBLANK_1OF2 missing?!?
-      sample_id %in% c("MIPPR_LFB02_03SEP24_180",  "MIPPR_LFB02_23JUL24", "MIPPR_LFB02_03SEP24_Redo") ~ "Lab-fortified blank, batch 2",
-      sample_id %in% c("MIPPR_LFB04_12Feb24_lft", "MIPPR_LFB04_12Feb24_rt") ~ "Lab-fortified blank 1, batch 1",
-      sample_id %in% c("MIPPR_LFB3_12Mar24_PstDS_lft", "MIPPR_LFB3_12Mar24_PstDS_rt") ~ "Lab-fortified blank 2, batch 1",
-      sample_id %in% c("MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstDS_lft", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstDS_rt",  "MIPPR_PB_08JAN25_Redo") ~ "Procedural blank 1, batch 1",
-      sample_id %in% c("MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft(1)", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_rt") ~ "Procedural blank 2, batch 1",
-      sample_id %in% c("MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft(1)", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_rt") ~ "Procedural blank 2, batch 1",
-      sample_id == "MIPPR_PB_23JUL24" ~ "Procedural blank, batch 2",
       TRUE ~ client_id
     ),
-    
-    Client_ID_MSSupdate = case_when(
-       mippr_id ==  "MBMS_04_07DEC23" ~ "CRR20231207SD_2",
-                                    TRUE ~ Client_ID_MSSupdate),
-    
-    sample_type = case_when(
-      Client_ID_MSSupdate %in% c("2", "4", "9", "11", "14", "16", "18", "20",
-                                 "SRR20231207SS", "PRR20231218SD", "CRR20240116SS",
-                                 "SLR20240122SS_1", "SLR20240122SD", "SLR20240122SS_2",
-                                 "PRR20240123SS", "PRR20240123SD", "CRR20240124SS_1",
-                                 "CRR20240124SS_2", "CRR20240124SD", "SRR20240205SD",
-                                 "SRR20240205SS", "SRR20240205SS_2", "SRR20240205SD",
-                                 "CRR20240206SS", "CRR20240206SD", "PRR20240208SS",
-                                 "PRR20240208SD", "SRR20240221SS", "SRR20240221SD",
-                                 "SRR20240303SS", "SRR20240303SD", "SLR20240330SS",
-                                 "SLR20240330SD", "SRR20240429SS", "SRR20240429SD",
-                                 "SLR20240430SS", "SLR20240430SD", "PRR20240501SS",
-                                 "PRR20240501SD", "CRR20240506SS", "CRR20240506SD",
-                                 "CRR20231207SD", "CRR20231207SD_2", "CRR20231207SS_1",
-                                 "CRR20231207SS_2", "PRR20231218SS", "SLR20231220SD", "SLR20231220SS",
-                                 "SRR20231207SD") ~ "river water",
-      
-      Client_ID_MSSupdate %in% c("SLL20240528S", "CRL20240904S", "PRL20240903S", "SLM20240903S", 
-                                 "SLU20240903S", "SRL20240904S", "CRL20240529S", "CRM20240529S",
-                                 "CRU20240529S", "PRL20240528S", "PRM20240528S", 
-                                 "PRU20240528S","SLM20240528S", "SLU20240528S", "SRL20240529S", 
-                                 "SRU20240529S", "CRL20241205S", "CRU20241205S","PRL20241204S",
-                                 "PRU20241204S", "SLL20241204S", "SLL20240314S", "SLM20240314S",
-                                 "SLU20241204S", "SLU20240314S", "SRL20241205S", "SRL20240315S",
-                                 "SRU20241205S",  "SRU20240315S", "SRM20240315S") ~ "beach sand",
-      
-      Client_ID_MSSupdate %in% c("PRO20240918S", "SLO20240918S", "CRO20240605S", "PRO20240606S", 
-                                 "SLO20240606S", "SRO20240606S") ~ "ocean water",
-      
-      Client_ID_MSSupdate == "6" ~ "sediment",
-      
-      Client_ID_MSSupdate %in% c("CR20240904_AirBlank", "20240917_4ozWaterBlank", 
-                                 "SL20240903_AirBlank", "SR20240904_AirBlank", "7",
-                                 "SR20240904_WaterBlank", "CRR20231207_WaterBlank",
-                                 "SLR20240122_WaterBlank", "CRR20240124_WaterBlank",
-                                 "SRR20240205_WaterBlank", "PRU20241204_WaterBlank") ~ "field blank",
-      
-      Client_ID_MSSupdate %in% c("Lab-fortified blank, batch 2",
-                                 "Lab-fortified blank 1, batch 1",
-                                 "Lab-fortified blank 2, batch 1") ~ "lab spike & recovery",
-      Client_ID_MSSupdate %in% c("Procedural blank 1, batch 1", 
-                                 "Procedural blank 2, batch 1", 
-                                 "Procedural blank, batch 2") ~ "lab blank",
-      TRUE ~ Client_ID_MSSupdate),
-    material_simple = case_when(
-      material_class %in% c("other plastic",
-                            "styrene-butadiene",
-                            "styrene-isoprene",
-                            "ethylene-vinyl acetate",
-                            "styrene-acrylonitrile (san)",
-                            "cellulose derivatives (ether cellulose)",
-                            "acrylonitrile butadiene styrene (abs)" ) ~ "plastic",
-      str_detect(material_class, "poly") ~ "plastic",
-      TRUE ~ material_class
-    ),
-    # Client_ID_MSSupdate = ifelse(client_id == "66-Salinas River, 50um @1m", 
-    #                              "SRR20240303SD", Client_ID_MSSupdate),
-    # sample_type = ifelse(sample_type == "66-Salinas River, 50um @1m", 
-    #                      "river water", sample_type),
-    sample_or_blank = if_else(str_detect(sample_type, "blank"), "blank", "sample"),
-    sample_location = case_when(
-      str_detect(Client_ID_MSSupdate, "^SL[R|O|U|M|L]") ~ "San Lorenzo",
-      str_detect(Client_ID_MSSupdate, "^PR[R|O|U|M|L]") ~ "Pajaro",
-      str_detect(Client_ID_MSSupdate, "^SR[R|O|U|M|L]") ~ "Salinas",
-      str_detect(Client_ID_MSSupdate, "^CR[R|O|U|M|L]") ~ "Carmel",
-      TRUE ~ NA_character_
-    ),
-    client_id = as.integer(sub("^(\\d+).*", "\\1", client_id))
-  ) %>%
-  rename("sample_prop" = "sample_percent") %>% 
-  filter(Client_ID_MSSupdate != "CRR20231207_WaterBlank") # exclude this blank because it combines the surface and deep water samples
-
-
-
-Part_dets_addition_raw <- read_csv("full_particle_data_10.20.25_addition.csv") %>%
   
-  # Remove the blank sample completely
-  filter(
-    Client_ID_MSSupdate != "Lab air blank, batch 7",
-    Client_ID_MSSupdate != "SRR20250403_blank"
-  ) %>%
-  
-  mutate(
-    # Fix all bad ID cases
-    Client_ID_MSSupdate = case_when(
-      Client_ID_MSSupdate == "SRR20230303SS" ~ "SRR20250303SS",
-      
-      # Remove stray newline characters
-      str_detect(Client_ID_MSSupdate, "^PRR20250218SS") ~ "PRR20250218SS",
-      
-      # Merge _1 and _2 into a single ID
-      Client_ID_MSSupdate %in% c("SRR20250403SS_1", "SRR20250403SS_2") ~ "SRR20250403SS",
-      
-      TRUE ~ Client_ID_MSSupdate
-    ),
-    
-    # Sample type
-    sample_type = case_when(
-      str_sub(Client_ID_MSSupdate, 3, 3) == "R" ~ "river water",
-      str_sub(Client_ID_MSSupdate, 3, 3) %in% c("U", "L", "M") ~ "beach sand",
-      str_sub(Client_ID_MSSupdate, 3, 3) == "O" ~ "ocean water",
-      Client_ID_MSSupdate %in% c("SRR20250403_blank") ~ "field blank",
-      str_detect(Client_ID_MSSupdate, regex("Lab-fortified blank", ignore_case = TRUE)) ~ "lab spike & recovery",
-      str_detect(Client_ID_MSSupdate, regex("Process blank", ignore_case = TRUE)) ~ "lab blank",
-      TRUE ~ NA_character_
-    ),
-    
-    # Material simplification
     material_simple = case_when(
       material_class %in% c(
-        "other plastic", "styrene-butadiene", "styrene-isoprene", "ethylene-vinyl acetate",
-        "styrene-acrylonitrile (san)", "cellulose derivatives (ether cellulose)",
+        "other plastic",
+        "styrene-butadiene",
+        "styrene-isoprene",
+        "styrene-maleic",
+        "ethylene-vinyl acetate",
+        "styrene-acrylonitrile (san)",
+        "cellulose derivatives (ether cellulose)",
         "acrylonitrile butadiene styrene (abs)"
       ) ~ "plastic",
       str_detect(material_class, "poly") ~ "plastic",
       TRUE ~ material_class
     ),
     
-    sample_or_blank = if_else(str_detect(sample_type, "blank"), "blank", "sample"),
-    
-    # Sample location
     sample_location = case_when(
       str_detect(Client_ID_MSSupdate, "^SL[R|O|U|M|L]") ~ "San Lorenzo",
       str_detect(Client_ID_MSSupdate, "^PR[R|O|U|M|L]") ~ "Pajaro",
@@ -423,45 +358,78 @@ Part_dets_addition_raw <- read_csv("full_particle_data_10.20.25_addition.csv") %
       TRUE ~ NA_character_
     ),
     
-    # override ID for client_id == 120
-    Client_ID_MSSupdate = if_else(
-      client_id == 120,
-      "CRR20250313SS",
-      Client_ID_MSSupdate
+    sample_type = case_when(
+      sample_id %in% lab_blank_ids ~ "lab blank",
+      sample_id %in% field_blank_ids ~ "field blank",
+      str_sub(Client_ID_MSSupdate, 3, 3) == "R" ~ "river water",
+      str_sub(Client_ID_MSSupdate, 3, 3) == "O" ~ "ocean water",
+      str_sub(Client_ID_MSSupdate, 3, 3) %in% c("L", "M", "U") ~ "beach sand",
+      TRUE ~ NA_character_
     ),
     
-    client_id = as.integer(sub("^(\\d+).*", "\\1", client_id)),
-    particle_id = as.double(particle_id)
+    sample_or_blank = case_when(
+      sample_type %in% c("lab blank", "field blank") ~ "blank",
+      sample_type %in% c("river water", "ocean water", "beach sand") ~ "sample",
+      TRUE ~ NA_character_
+    ),
+    
+    sample_depth_general = case_when(
+      sample_type == "river water" &
+        grepl("SS", Client_ID_MSSupdate, ignore.case = TRUE) ~ "surface",
+      
+      sample_type == "river water" &
+        grepl("SD", Client_ID_MSSupdate, ignore.case = TRUE) ~ "depth",
+      
+      TRUE ~ NA_character_
+    )
+  ) %>% 
+  mutate(
+    Client_ID_MSSupdate = case_when(
+      Client_ID_MSSupdate == "SRR20230303SS" ~ "SRR20250303SS",
+      Client_ID_MSSupdate == "SRR20240205SS_1?" ~ "SRR20240205SS",
+      Client_ID_MSSupdate == "SRR20240205SS_2?" ~ "SRR20240205SS",
+      
+      str_detect(Client_ID_MSSupdate, "^PRR20250218SS") ~ "PRR20250218SS",
+      
+      Client_ID_MSSupdate %in% c(
+        "SLR20240122SS_1",
+        "SLR20240122SS_2"
+      ) ~ "SLR20240122SS",
+      
+      Client_ID_MSSupdate %in% c(
+        "CRR20240124SD_1",
+        "CRR20240124SD_2"
+      ) ~ "CRR20240124SD",
+      
+      Client_ID_MSSupdate %in% c(
+        "SRR20250403SD_1",
+        "SRR20250403SD_2"
+      ) ~ "SRR20250403SD",
+      
+      Client_ID_MSSupdate %in% c(
+        "SRR20250403SS_1",
+        "SRR20250403SS_2"
+      ) ~ "SRR20250403SS",
+      
+      TRUE ~ Client_ID_MSSupdate
+    )
   ) %>%
   
-  rename(sample_prop = filter_ratio)
+  rename(sample_prop = sample_percent) %>%
+  
+  # Exclude this blank because it combines surface and deep water samples
+  filter(Client_ID_MSSupdate != "CRR20231207_WaterBlank")
 
-
-# Find the columns that are common to both data frames
-common_cols <- intersect(colnames(Part_dets), colnames(Part_dets_addition_raw))
-
-# Subset both data frames to only those columns
-Part_dets_sub <- Part_dets[, common_cols]
-Part_dets_addition_raw_sub <- Part_dets_addition_raw[, common_cols]
-
-# rbind them together: Part_dets first, then Part_dets_addition_raw
-Part_dets_comb <- rbind(Part_dets_sub, Part_dets_addition_raw_sub)
-
-Part_dets_comb <- Part_dets_comb %>%
-  mutate(sample_depth_general = case_when(
-    sample_type == "river water" & grepl("SS", Client_ID_MSSupdate, ignore.case = TRUE) ~ "surface",
-    sample_type == "river water" & grepl("SD", Client_ID_MSSupdate, ignore.case = TRUE) ~ "depth",
-    TRUE ~ NA_character_
-  ))
 
 #Save this as an Rdata file that can be loaded in another R studio project
-
-saveRDS(Part_dets_comb, file = "Part_dets_comb.rds")
-
+saveRDS(Part_dets_final, file = "Part_dets_final.rds")
 
 
 
-Part_dets_summ <- Part_dets_comb %>%
+
+
+
+Part_dets_summ_final <- Part_dets_final %>%
   mutate(Client_ID_MSSupdate = case_when(
     Client_ID_MSSupdate %in% c("CRR20231207SS_1", "CRR20231207SS_2") ~ "CRR20231207SS",
     Client_ID_MSSupdate %in% c("CRR20231207SD", "CRR20231207SD_2") ~ "CRR20231207SD",
@@ -498,254 +466,9 @@ Part_dets_summ <- Part_dets_comb %>%
          )
   )
 
+
+
+
 #Save this as an Rdata file that can be loaded in another R studio project
-
-saveRDS(Part_dets_summ, file = "Part_dets_summ.rds")
-
-
-
-
-
-
-# data for Cori ----
-
-River_sample_metadata <- read_xlsx("RiverMicroplasticSamples.xlsx") %>% 
-  rename("client_id" = "Sample Number")
-
-joined_df <- merge(
-  Part_dets,
-  River_sample_metadata[, c("client_id", "Sample Date", "Mesh Size (micron)", "Sample Depth (cm)")],
-  by = "client_id",
-  all.x = TRUE
-) %>%
-  mutate(`Sample Depth (cm)` = as.numeric(`Sample Depth (cm)`))
-
-
-
-River_data_for_Cori <- joined_df %>% 
-  filter(sample_type == "river water",
-         acc_analy_conf == "confident"
-         )
-
-# View(River_data_for_Cori)
-
-# write.csv(River_data_for_Cori, "River_data_for_Cori_full.csv")
-
-
-
-Summ_river_data_for_Cori <- joined_df %>%
-  filter(sample_type == "river water",
-         acc_analy_conf == "confident"
-  ) %>%
-  group_by(Client_ID_MSSupdate, material_class) %>%
-  summarise(
-    total_particles = n(),
-    client_id = first(client_id),
-    `Sample Date` = first(`Sample Date`),
-    `Mesh Size (micron)` = first(`Mesh Size (micron)`),
-    `Sample Depth (cm)` = first(`Sample Depth (cm)`),
-    sample_location = first(sample_location)
-  )
-
-Summ_river_data_for_Cori
-
-
-# write.csv(Summ_river_data_for_Cori, "River_data_for_Cori_summ.csv")
-
-
-Simple_summ_river_data_for_Cori <- joined_df %>%
-  filter(sample_type == "river water",
-         acc_analy_conf == "confident"
-  ) %>%
-  group_by(Client_ID_MSSupdate, material_simple) %>%
-  summarise(total_particles = n(),
-            `Sample Date` = first(`Sample Date`),
-            `Mesh Size (micron)` = first(`Mesh Size (micron)`),
-            `Sample Depth (cm)` = first(`Sample Depth (cm)`),
-            sample_location = first(sample_location)
-            )
-
-# write.csv(Simple_summ_river_data_for_Cori, "River_data_for_Cori_simple_summ.csv")
-
-
-
-
-
-
-
-
-
-Part_dets_old <- read_csv("particle_details_all_mbms_05242025.csv") %>% 
-  mutate(
-    Client_ID_MSSupdate = case_when(
-      sample_id %in% c("MBMS_02_07Dec23_PreDS_1of1_lft", "MBMS_02_07Dec23_PreDS_1of1_rt") ~ "CRR20231207SS_1",
-      sample_id %in% c("MBMS_02_SLL_AQ1_redo", "MBMS_02_SLL_AQ2", "MBMS_02_SLL_AQ3") ~ "SLL20240528S",
-      sample_id %in% c("MBMS_04_07Dec23_PreDS_1of3_lft", "MBMS_04_07Dec23_PreDS_2of3_lft", "MBMS_04_07Dec23_PreDS_3of3_lft") ~ "CRR20231207SD_2",
-      sample_id %in% c("MBMS_06_07DEC23_Pst1DS_1of1_lft", "MBMS_06_07DEC23_Pst1DS_1of1_rt", "MBMS_06_07DEC23_Pst3DS_1of2_lft",
-                       "MBMS_06_07DEC23_Pst3DS_1of2_rt", "MBMS_06_07DEC23_Pst3DS_2of2_lft", "MBMS_06_07DEC23_Pst3DS_2of2_rt") ~ "CRR20231207SS_2",
-      sample_id %in% c("MBMS_18_07DEC23_PstDS_1of3_lft", "MBMS_18_07DEC23_PstDS_1of3_rt", "MBMS_18_07DEC23_PstDS_2of3_lft",
-                       "MBMS_18_07DEC23_PstDS_2of3_rt", "MBMS_18_07DEC23_PstDS_3of3_lft", "MBMS_18_07DEC23_PstDS_3of3_rt") ~ "SLR20231220SS",
-      sample_id %in% c("MBMS_20_07DEC23_Pst2DS_1of1_lft", "MBMS_20_07DEC23_Pst2DS_1of1_rt", "MBMS_20_07DEC23_Pst3DS_1of2_lft",
-                       "MBMS_20_07DEC23_Pst3DS_1of2_rt", "MBMS_20_07DEC23_Pst3DS_2of2_lft", "MBMS_20_07DEC23_Pst3DS_2of2_rt") ~ "SLR20231220SD",
-      sample_id %in% c("MBMS_07_07Dec23_PreDS_1of1_lft", "MBMS_07_07Dec23_PreDS_1of1_rt", "MBMS_07_07DEC23_PstDS_1of1_lft",
-                       "MBMS_07_07DEC23_PstDS_1of1_rt", "MBMS_07_07DEC23_PstDS_lft", "MBMS_07_07DEC23_PstDS_rt") ~ "CRR20231207_WaterBlank",
-      sample_id %in% c("MBMS_09_07Dec23_PreDS_2of3_lft", "MBMS_09_07Dec23_PreDS_2of3_rt", "MBMS_09_07DEC23_PstDS_1of1_lft",
-                       "MBMS_09_07DEC23_PstDS_1of1_rt", "MBMS_09_07Dec23_PreDS_rt", "MBMS_09_07Dec23_PreDS_lft") ~ "SRR20231207SS",
-      sample_id %in% c("MBMS_11_07DEC23_Pst3DS_1of2_lft", "MBMS_11_07DEC23_Pst3DS_1of2_rt", "MBMS_11_07DEC23_Pst3DS_2of2_lft",
-                       "MBMS_11_07DEC23_Pst3DS_2of2_rt") ~ "CRR20231207SD",
-      sample_id %in% c("MBMS_14_07DEC23_Pst3DS_1of2_lft", "MBMS_14_07DEC23_Pst3DS_1of2_rt", "MBMS_14_07DEC23_Pst3DS_2of2_lft",
-                       "MBMS_14_07DEC23_Pst3DS_2of2_lft_2", "MBMS_14_07DEC23_Pst3DS_2of2_rt", "MBMS_14_07DEC23_Pst3DS_2of2_rt_2") ~ "PRR20231218SS",
-      sample_id %in% c("MBMS_16_07Dec23_PreDS_1of3_lft", "MBMS_16_07Dec23_PreDS_1of3_rt", "MBMS_16_07Dec23_PreDS_2of3_lft",
-                       "MBMS_16_07Dec23_PreDS_2of3_rt", "MBMS_16_07Dec23_PreDS_3of3_lft", "MBMS_16_07Dec23_PreDS_3of3_rt", 
-                       "MBMS_16_07DEC23_PstDS_1of1_lft", "MBMS_16_07DEC23_PstDS_1of1_rt", "MBMS_16_07DEC23_PstDS_lft", "MBMS_16_07DEC23_PstDS_rt") ~ "PRR20231218SD",
-      sample_id %in% c("MBMS02_CRL_1OF2", "MBMS02_CRL_2OF2") ~ "CRL20240529S",
-      sample_id %in% c("MBMS02_CRM_1OF2", "MBMS02_CRM_2OF2") ~ "CRM20240529S",
-      sample_id %in% c("MBMS02_CRO_1OF2", "MBMS02_CRO_2OF2") ~ "CRO20240605S",
-      sample_id %in% c("MBMS02_CRU_1OF2", "MBMS02_CRU_2OF2") ~ "CRU20240529S",
-      sample_id %in% c("MBMS02_PRL_1OF2", "MBMS02_PRL_2OF2") ~ "PRL20240528S",
-      sample_id %in% c("MBMS02_PRM_1OF3", "MBMS02_PRM_2OF3", "MBMS02_PRM_3OF3") ~ "PRM20240528S",
-      sample_id == "MBMS02_PRO" ~ "PRO20240606S",
-      sample_id %in% c("MBMS02_PRU_1OF3", "MBMS02_PRU_2OF3", "MBMS02_PRU_3OF3") ~ "PRU20240528S",
-      sample_id %in% c("MBMS02_SLM_AQ1", "MBMS02_SLM_AQ2", "MBMS02_SLM_AQ3") ~ "SLM20240528S",
-      sample_id %in% c("MBMS02_SLO_1OF3", "MBMS02_SLO_2OF3", "MBMS02_SLO_3OF3") ~ "SLO20240606S",
-      sample_id %in% c("MBMS02_SLU_AQ1", "MBMS02_SLU_AQ2", "MBMS02_SLU_AQ3") ~ "SLU20240528S",
-      sample_id %in% c("MBMS02_SRL_AQ1", "MBMS02_SRL_AQ2", "MBMS02_SRL_AQ3") ~ "SRL20240529S",
-      sample_id %in% c("MBMS02_SRO_1OF3", "MBMS02_SRO_2OF3", "MBMS02_SRO_3OF3") ~ "SRO20240606S",
-      sample_id %in% c("MBMS02_SRU_AQ1", "MBMS02_SRU_AQ2", "MBMS02_SRU_AQ3") ~ "SRU20240529S",
-      sample_id %in% c("MBMS_06_22_1of2_redo", "MBMS_06_22_2of2") ~ "CRR20240116SS",
-      sample_id %in% c("MBMS_06_24_1of3", "MBMS_06_24_2of3", "MBMS_06_24_3of3") ~ "SLR20240122SS_1",
-      sample_id %in% c("MBMS_06_26_1of3", "MBMS_06_26_2of3", "MBMS_06_26_3of3") ~ "SLR20240122SD",
-      sample_id %in% c("MBMS_06_28_AQ32", "MBMS_06_28_AQ1") ~ "SLR20240122SS_2",
-      sample_id == "MBMS_06_30_1of1" ~ "SLR20240122_WaterBlank",
-      sample_id %in% c("MBMS_06_32_1of3", "MBMS_06_32_2of3", "MBMS_06_32_3of3_REDO") ~ "PRR20240123SS",
-      sample_id %in% c("MBMS_06_34_1of3", "MBMS_06_34_2of3", "MBMS_06_34_3of3") ~ "PRR20240123SD",
-      sample_id %in% c("MBMS_06_36_1OF2", "MBMS_06_36_2OF2_REDO") ~ "CRR20240124SS_1",
-      sample_id %in% c("MBMS_06_38_1OF2", "MBMS_06_38_2OF2") ~ "CRR20240124SS_2",
-      sample_id %in% c("MBMS_06_40_1of3_REDO", "MBMS_06_40_2of3", "MBMS_06_40_3of3") ~ "CRR20240124SD",
-      sample_id %in% c("MBMS_06_42_1of2", "MBMS_06_42_2of2") ~ "CRR20240124_WaterBlank",
-      sample_id == "MBMS_06_44_1of1" ~ "SRR20240205_WaterBlank",
-      sample_id %in% c("MBMS_06_46_1of3", "MBMS_06_46_2of3", "MBMS_06_46_3of3") ~ "SRR20240205SD",
-      sample_id %in% c("MBMS_06_48_1OF2", "MBMS_06_48_2OF2") ~ "SRR20240205SS",
-      sample_id == "MBMS_06_50_1of1" ~ "SRR20240205SD",
-      sample_id == "MBMS_06_52_1of1" ~ "CRR20240206SS",
-      sample_id %in% c("MBMS_06_54_1OF2", "MBMS_06_54_2OF2") ~ "CRR20240206SD",
-      sample_id == "MBMS_06_56_1of1" ~ "PRR20240208SS",
-      sample_id == "MBMS_06_58_1of1" ~ "PRR20240208SD",
-      sample_id == "MBMS_06_60_1of1" ~ "SRR20240221SS",
-      sample_id %in% c("MBMS_06B_62_AQ1_REDO3", "MBMS_06B_62_AQ2_REDO", "MBMS_06B_62_AQ3_REDO") ~ "SRR20240221SD",
-      sample_id %in% c("MBMS_06B_64_1of2", "MBMS_06B_64_2of2") ~ "SRR20240303SS",
-      sample_id %in% c("MBMS_06B_66_AQ1", "MBMS_06B_66_AQ2", "MBMS_06B_66_AQ1", "MBMS_06B_66_AQ2", "66-Salinas River, 50um @1m") ~ "SRR20240303SD",   # What is the deal with batch 6 and 6B; is this double counting?
-      sample_id %in% c("MBMS_06B_68_1OF2_REDO2", "MBMS_06B_68_2OF2") ~ "SLR20240330SS",
-      sample_id %in% c("MBMS_06B_70_1of2", "MBMS_06B_70_2of2") ~ "SLR20240330SD",      
-      sample_id == "MBMS_06B_72_1of1_REDO" ~ "SRR20240429SS",
-      sample_id == "MBMS_06B_74_1of1" ~ "SRR20240429SD",
-      sample_id == "MBMS_06B_76_1of1" ~ "SLR20240430SS",
-      sample_id %in% c("MBMS_06B_78_1of2_REDO", "MBMS_06B_78_2of2") ~ "SLR20240430SD",
-      sample_id == "MBMS_06B_80_1of1" ~ "PRR20240501SS",
-      sample_id == "MBMS_06B_82_1of1" ~ "PRR20240501SD",
-      sample_id %in% c("MBMS_06B_84_1of2", "MBMS_06B_84_2of2") ~ "CRR20240506SS",
-      sample_id %in% c("MBMS_06B_86_1of2", "MBMS_06B_86_2of2") ~ "CRR20240506SD",
-      sample_id == "MBMS_06C_CRL_1OF1_Redo" ~ "CRL20241205S",
-      sample_id %in% c("MBMS_06C_CRU_1OF3_REDO", "MBMS_06C_CRU_2OF3", "MBMS_06C_CRU_3OF3",
-                       "MBMS_06_CRU_1OF3", "MBMS_06_CRU_2OF3", "MBMS_06_CRU_3OF3"
-                       ) ~ "CRU20241205S",
-      sample_id %in% c("MBMS_06C_PRL_2OF3", "MBMS_06C_PRL_3OF3_REDO") ~ "PRL20241204S",          # is MBMS_06C_PRL_1OF3 missing?!?
-      sample_id %in% c("MBMS_06C_PRU_1OF2", "MBMS_06C_PRU_2OF2") ~ "PRU20241204S",
-      sample_id %in% c("MBMS_06C_SLL_DEC_1of3", "MBMS_06C_SLL_DEC_2of3", "MBMS_06C_SLL_DEC_3of3") ~ "SLL20241204S",
-      sample_id %in% c("MBMS_06C_SLL_MAR_1of3", "MBMS_06C_SLL_MAR_2OF3_REDO2", "MBMS_06C_SLL_MAR_3OF3") ~ "SLL20240314S",
-      sample_id %in% c("MBMS_06C_SLM_1of3", "MBMS_06C_SLM_3OF3",
-                       "MBMS_06_SLM_1of3", "MBMS_06_SLM_2of34", "MBMS_06_SLM_3OF3" ,
-                       "MBMS_06_SLM_1of3"
-                       ) ~ "SLM20240314S",  
-      sample_id %in% c("MBMS_06C_SLU_DEC_1of3", "MBMS_06C_SLU_DEC_2of3", "MBMS_06C_SLU_DEC_3OF3") ~ "SLU20241204S",
-      sample_id %in% c("MBMS_06C_SLU_MAR_AQ1", "MBMS_06C_SLU_MAR_AQ2", "MBMS_06C_SLU_MAR_AQ3") ~ "SLU20240314S",
-      sample_id %in% c("MBMS_06C_SRL_DEC_AQ1", "MBMS_06C_SRL_DEC_AQ2", "MBMS_06C_SRL_DEC_AQ3") ~ "SRL20241205S",
-      sample_id %in% c("MBMS_06C_SRL_MAR_1OF3_REDO2", "MBMS_06C_SRL_MAR_2OF3", "MBMS_06C_SRL_MAR_3of3") ~ "SRL20240315S",
-      sample_id %in% c("MBMS_06C_SRU_DEC_ 1OF3", "MBMS_06C_SRU_DEC_ 2OF3", "MBMS_06C_SRU_DEC_ 3OF3") ~ "SRU20241205S",
-      sample_id %in% c("MBMS_06C_SRU_MAR_1OF2", "MBMS_06C_SRU_MAR_2OF2") ~ "SRU20240315S",
-      sample_id == "MBMS_06C_WATERBLANK_2OF2" ~ "PRU20241204_WaterBlank",                         # is MBMS_06C_WATERBLANK_1OF2 missing?!?
-      sample_id %in% c("MIPPR_LFB02_03SEP24_180",  "MIPPR_LFB02_23JUL24", "MIPPR_LFB02_03SEP24_Redo") ~ "Lab-fortified blank, batch 2",
-      sample_id %in% c("MIPPR_LFB04_12Feb24_lft", "MIPPR_LFB04_12Feb24_rt") ~ "Lab-fortified blank 1, batch 1",
-      sample_id %in% c("MIPPR_LFB3_12Mar24_PstDS_lft", "MIPPR_LFB3_12Mar24_PstDS_rt") ~ "Lab-fortified blank 2, batch 1",
-      sample_id %in% c("MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstDS_lft", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstDS_rt",  "MIPPR_PB_08JAN25_Redo") ~ "Procedural blank 1, batch 1",
-      sample_id %in% c("MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft(1)", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_rt") ~ "Procedural blank 2, batch 1",
-      sample_id %in% c("MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft(1)", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_lft", "MIPPR_MBMS_PrcdrlBlnk_7Feb24_PstKOH_Fltr_rt") ~ "Procedural blank 2, batch 1",
-      sample_id == "MIPPR_PB_23JUL24" ~ "Procedural blank, batch 2",
-      TRUE ~ ClientID
-    ),
-    sample_type = case_when(
-      Client_ID_MSSupdate %in% c("2", "4", "9", "11", "14", "16", "18", "20",
-                                 "SRR20231207SS", "PRR20231218SD", "CRR20240116SS",
-                                 "SLR20240122SS_1", "SLR20240122SD", "SLR20240122SS_2",
-                                 "PRR20240123SS", "PRR20240123SD", "CRR20240124SS_1",
-                                 "CRR20240124SS_2", "CRR20240124SD", "SRR20240205SD",
-                                 "SRR20240205SS", "SRR20240205SD", "SRR20240205SD",
-                                 "CRR20240206SS", "CRR20240206SD", "PRR20240208SS",
-                                 "PRR20240208SD", "SRR20240221SS", "SRR20240221SD",
-                                 "SRR20240303SS", "SRR20240303SD", "SLR20240330SS",
-                                 "SLR20240330SD", "SRR20240429SS", "SRR20240429SD",
-                                 "SLR20240430SS", "SLR20240430SD", "PRR20240501SS",
-                                 "PRR20240501SD", "CRR20240506SS", "CRR20240506SD",
-                                 "CRR20231207SD", "CRR20231207SD_2", "CRR20231207SS_1",
-                                 "CRR20231207SS_2", "PRR20231218SS", "SLR20231220SD", "SLR20231220SS") ~ "river water",
-      
-      Client_ID_MSSupdate %in% c("SLL20240528S", "CRL20240904S", "PRL20240903S", "SLM20240903S", 
-                                 "SLU20240903S", "SRL20240904S", "CRL20240529S", "CRM20240529S",
-                                 "CRU20240529S", "PRL20240528S", "PRM20240528S", 
-                                 "PRU20240528S","SLM20240528S", "SLU20240528S", "SRL20240529S", 
-                                 "SRU20240529S", "CRL20241205S", "CRU20241205S","PRL20241204S",
-                                 "PRU20241204S", "SLL20241204S", "SLL20240314S", "SLM20240314S",
-                                 "SLU20241204S", "SLU20240314S", "SRL20241205S", "SRL20240315S",
-                                 "SRU20241205S",  "SRU20240315S") ~ "beach sand",
-      
-      Client_ID_MSSupdate %in% c("PRO20240918S", "SLO20240918S", "CRO20240605S", "PRO20240606S", 
-                                 "SLO20240606S", "SRO20240606S") ~ "ocean water",
-      
-      Client_ID_MSSupdate == "6" ~ "sediment",
-      
-      Client_ID_MSSupdate %in% c("CR20240904_AirBlank", "20240917_4ozWaterBlank", 
-                                 "SL20240903_AirBlank", "SR20240904_AirBlank", "7",
-                                 "SR20240904_WaterBlank", "CRR20231207_WaterBlank",
-                                 "SLR20240122_WaterBlank", "CRR20240124_WaterBlank",
-                                 "SRR20240205_WaterBlank", "PRU20241204_WaterBlank") ~ "field blank",
-      
-      Client_ID_MSSupdate %in% c("Lab-fortified blank, batch 2",
-                                 "Lab-fortified blank 1, batch 1",
-                                 "Lab-fortified blank 2, batch 1") ~ "lab spike & recovery",
-      Client_ID_MSSupdate %in% c("Procedural blank 1, batch 1", 
-                                 "Procedural blank 2, batch 1", 
-                                 "Procedural blank, batch 2") ~ "lab blank",
-      TRUE ~ Client_ID_MSSupdate),
-    material_simple = case_when(
-      material_class %in% c("other plastic", 
-                            "ethylene-vinyl acetate",
-                            "styrene-acrylonitrile (san)",
-                            "cellulose derivatives (ether cellulose)",
-                            "acrylonitrile butadiene styrene (abs)" ) ~ "plastic",
-      str_detect(material_class, "poly") ~ "plastic",
-      TRUE ~ material_class
-    ),
-    Client_ID_MSSupdate = ifelse(ClientID == "66-Salinas River, 50um @1m", 
-                                 "SRR20240303SD", Client_ID_MSSupdate),
-    sample_type = ifelse(sample_type == "66-Salinas River, 50um @1m", 
-                         "river water", sample_type),
-    sample_or_blank = if_else(str_detect(sample_type, "blank"), "blank", "sample"),
-    sample_location = case_when(
-      str_detect(Client_ID_MSSupdate, "^SL[R|O|U|M|L]") ~ "San Lorenzo",
-      str_detect(Client_ID_MSSupdate, "^PR[R|O|U|M|L]") ~ "Pajaro",
-      str_detect(Client_ID_MSSupdate, "^SR[R|O|U|M|L]") ~ "Salinas",
-      str_detect(Client_ID_MSSupdate, "^CR[R|O|U|M|L]") ~ "Carmel",
-      TRUE ~ NA_character_
-    )
-  ) %>% 
-  filter(Client_ID_MSSupdate != "CRR20231207_WaterBlank")  # exclude this blank because it combines the surface and deep water samples
-
-
-
-
-
-
-
-
-
+saveRDS(Part_dets_summ_final, file = "Part_dets_summ_final.rds")
 
