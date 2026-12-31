@@ -432,7 +432,7 @@ saveRDS(Part_dets_final, file = "Part_dets_final.rds")
 
 
 
-
+# Create per-sample particle summaries ----
 Part_dets_summ_final <- Part_dets_final %>%
   mutate(Client_ID_MSSupdate = case_when(
     Client_ID_MSSupdate %in% c("CRR20231207SS_1", "CRR20231207SS_2") ~ "CRR20231207SS",
